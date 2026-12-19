@@ -416,9 +416,9 @@ h2 {
   object-fit: cover;
   transition: transform .7s var(--ease), filter .7s var(--ease);
 }
-/* Keep all labels in the recruitment chart visible in its gallery card. */
-.project-card__media--chart { aspect-ratio: 16 / 9; background: #fff; }
-.project-card__media--chart img { object-fit: contain; }
+/* Match the gallery frame while keeping the full chart visible. */
+.project-card__media--chart { background: #fff; }
+.project-card__media--chart img { object-fit: fill; }
 /* A4 posters keep their own proportion, so a row of them reads as a set. */
 .project-card__media--poster {
   aspect-ratio: 707 / 1000;
