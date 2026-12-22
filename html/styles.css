@@ -479,6 +479,17 @@ h2 {
 }
 .project-github:focus-visible { outline: 2px solid var(--warm); outline-offset: 4px; }
 
+/* Mosaico fechado: tamanhos diferentes, o mesmo vão entre as peças e nenhum
+   buraco. As medidas são calculadas em app.js; sem JavaScript, fica a grade. */
+.project-grid.is-mosaic {
+  --caption: calc(clamp(17px, 1.35vw, 22px) * 2.4 + 38px);  /* título em até 2 linhas */
+  display: block;
+  position: relative;
+}
+.is-mosaic .project-item { position: absolute; }
+.is-mosaic .project-card__body { height: var(--caption); align-content: start; }
+.is-mosaic .project-github { bottom: calc(var(--caption) - 52px); }  /* alinhado ao título */
+
 /* 9. Contato e rodapé */
 .contact { padding-block: clamp(110px, 14vw, 190px) 52px; background: var(--bg); }
 .contact p { max-width: 580px; margin: 30px 0 0; color: var(--muted); font-size: 16px; line-height: 1.65; }

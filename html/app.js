@@ -444,3 +444,116 @@
   resize();
   start();
 })();
+
+/* Mosaico dos projetos. O conjunto é cortado em blocos, e cada bloco combina
+   peças lado a lado (mesma altura) e empilhadas (mesma largura). Como a altura
+   de toda peça é "largura × proporção + legenda", as larguras que fecham o
+   bloco saem por conta direta, sem cortar capa nenhuma. Tudo segue a ordem do
+   HTML, então incluir ou remover um projeto remonta o mosaico sozinho. */
+(() => {
+  'use strict';
+
+  const grid = document.querySelector('.project-grid');
+  if (!grid) return;
+  const items = [...grid.querySelectorAll('.project-item')];
+  const desktop = window.matchMedia('(min-width: 721px)');
+  const GAP = 28;                       // vão entre as peças (px)
+
+  // Uma peça ou um grupo tem altura = a × largura + b.
+  const leaf = (item, caption) => {
+    const poster = item.querySelector('.project-card__media--poster');
+    return { item, a: poster ? 1000 / 707 : 10 / 16, b: caption };
+  };
+  const column = (...parts) => ({          // empilhadas
+    kind: 'column',
+    parts,
+    a: parts.reduce((sum, p) => sum + p.a, 0),
+    b: parts.reduce((sum, p) => sum + p.b, GAP * (parts.length - 1))
+  });
+  const row = (...parts) => {              // lado a lado
+    const a = 1 / parts.reduce((sum, p) => sum + 1 / p.a, 0);
+    const b = a * parts.reduce((sum, p) => sum + p.b / p.a, -GAP * (parts.length - 1));
+    return { kind: 'row', parts, a, b };
+  };
+
+  // Desenhos de bloco, pelo número de peças. "flip" espelha o bloco.
+  const BLOCKS = {
+    1: ([x]) => x,
+    2: ([x, y]) => row(x, y),
+    3: ([x, y, z], flip) => (flip ? row(column(y, z), x) : row(x, column(y, z))),
+    // com pôsteres (altos) na frente cabem três colunas; sem eles, ficaria miúdo
+    4: ([x, y, z, w]) => (x.a > 1 ? row(x, y, column(z, w)) : row(column(x, y), column(z, w))),
+    5: ([x, y, z, v, w]) => row(column(x, y), column(z, row(v, w))),
+    6: ([x, y, z, u, v, w], flip) => {
+      const stack = column(x, y, z);
+      const big = column(u, row(v, w));
+      return flip ? row(stack, big) : row(big, stack);
+    }
+  };
+
+  // Ritmo dos blocos; em telas médias, só blocos simples para nada ficar miúdo.
+  function split(total, width) {
+    const rhythm = width < 1000 ? [2, 1] : [4, 3, 6, 3];
+    const sizes = [];
+    let left = total;
+    while (left > 0) {
+      let size = rhythm[sizes.length % rhythm.length];
+      if (width >= 1000) {
+        if (sizes.length && left <= 6) size = left;      // o resto vira o último bloco
+        else if (left - size === 1) size += size < 6 ? 1 : -1;  // nunca sobra uma peça sozinha
+      }
+      size = Math.min(size, left);
+      sizes.push(size);
+      left -= size;
+    }
+    return sizes;
+  }
+
+  function place(node, x, y, width) {
+    if (node.item) {
+      node.item.style.cssText = `left:${x}px;top:${y}px;width:${width}px`;
+      return;
+    }
+    const height = node.a * width + node.b;
+    node.parts.forEach((part) => {
+      if (node.kind === 'row') {
+        const w = (height - part.b) / part.a;
+        place(part, x, y, w);
+        x += w + GAP;
+      } else {
+        place(part, x, y, width);
+        y += part.a * width + part.b + GAP;
+      }
+    });
+  }
+
+  function mosaic() {
+    if (!desktop.matches || !items.length) {
+      grid.classList.remove('is-mosaic');
+      grid.style.height = '';
+      items.forEach((item) => { item.style.cssText = ''; });
+      return;
+    }
+    grid.classList.add('is-mosaic');
+    const width = grid.clientWidth;
+    const caption = items[0].querySelector('.project-card__body').offsetHeight;
+    const leaves = items.map((item) => leaf(item, caption));
+
+    let start = 0;
+    let top = 0;
+    split(leaves.length, width).forEach((size, i) => {
+      const block = BLOCKS[size](leaves.slice(start, start + size), i % 2 === 1);
+      place(block, 0, top, width);
+      top += block.a * width + block.b + GAP;
+      start += size;
+    });
+    grid.style.height = `${top - GAP}px`;
+  }
+
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    if (grid.clientWidth === lastWidth) return;
+    lastWidth = grid.clientWidth;
+    mosaic();
+  }).observe(grid);
+})();
