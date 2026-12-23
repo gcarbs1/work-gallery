@@ -481,8 +481,13 @@
     1: ([x]) => x,
     2: ([x, y]) => row(x, y),
     3: ([x, y, z], flip) => (flip ? row(column(y, z), x) : row(x, column(y, z))),
-    // com pôsteres (altos) na frente cabem três colunas; sem eles, ficaria miúdo
-    4: ([x, y, z, w]) => (x.a > 1 ? row(x, y, column(z, w)) : row(column(x, y), column(z, w))),
+    // com dois pôsteres (altos) na frente cabem três colunas; com um só, ele fica
+    // ao lado de uma peça grande sobre duas pequenas; sem eles, ficaria miúdo
+    4: ([x, y, z, w]) => {
+      if (x.a > 1 && y.a > 1) return row(x, y, column(z, w));
+      if (x.a > 1) return row(x, column(y, row(z, w)));
+      return row(column(x, y), column(z, w));
+    },
     5: ([x, y, z, v, w]) => row(column(x, y), column(z, row(v, w))),
     6: ([x, y, z, u, v, w], flip) => {
       const stack = column(x, y, z);
